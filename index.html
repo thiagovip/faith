@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Inferência Causal: Salvação</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+            touch-action: pan-y;
+            -webkit-font-smoothing: antialiased;
+        }
+        .mode-btn { 
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .mode-btn.active { 
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.4);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .pulse-slow { animation: pulse-slow 2s ease-in-out infinite; }
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 8px;
+            border-radius: 5px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #fbbf24;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #fbbf24;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        canvas { touch-action: none; max-width: 100%; }
+        .narration { 
+            line-height: 1.6;
+            transition: all 0.5s ease;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 min-h-screen text-white p-3">
+    <div class="max-w-5xl mx-auto">
+
+```
+    <!-- Header -->
+    <header class="text-center mb-4">
+        <h1 class="text-2xl sm:text-4xl font-extrabold mb-1 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
+            Causalidade da Salvação
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400">Modelo de Judea Pearl aplicado à Teologia</p>
+    </header>
+
+    <!-- Modo de Análise -->
+    <div class="mb-4 grid grid-cols-3 gap-2">
+        <button id="mode1" class="mode-btn active bg-slate-700 p-3 rounded-lg" onclick="setMode('observation')">
+            <div class="text-2xl mb-1">👀</div>
+            <div class="text-xs font-bold">OBSERVAÇÃO</div>
+        </button>
+        <button id="mode2" class="mode-btn bg-slate-700 p-3 rounded-lg" onclick="setMode('intervention')">
+            <div class="text-2xl mb-1">🔧</div>
+            <div class="text-xs font-bold">INTERVENÇÃO</div>
+        </button>
+        <button id="mode3" class="mode-btn bg-slate-700 p-3 rounded-lg" onclick="setMode('counterfactual')">
+            <div class="text-2xl mb-1">🔮</div>
+            <div class="text-xs font-bold">CONTRAFACTUAL</div>
+        </button>
+    </div>
+
+    <!-- Equações Principais -->
+    <div class="mb-4 bg-slate-800 p-4 rounded-xl border-2 border-blue-500">
+        <h2 class="text-base sm:text-xl font-bold text-blue-400 mb-2 text-center">📐 Modelo Causal</h2>
+        <div class="bg-black/30 p-3 rounded-lg text-center space-y-1">
+            <div class="text-sm sm:text-base">$$G := U_G \cdot \text{GRAÇA}_{100\%}$$</div>
+            <div class="text-sm sm:text-base">$$F := 0.6G^2 + 0.1O + \epsilon$$</div>
+            <div class="text-sm sm:text-base">$$O := 0.5FG + 0.4L + \epsilon$$</div>
+            <div class="text-sm sm:text-base text-yellow-300">$$S := \sigma(0.6F + 0.2O + 0.2FO)$$</div>
+        </div>
+        <div class="mt-2 text-xs text-center text-slate-400">
+            Fé (60%) + Obras (20%) + Sinergia (20%) = Salvação
+        </div>
+    </div>
+
+    <!-- Controles -->
+    <div class="mb-4 bg-gradient-to-br from-purple-700 to-pink-700 p-4 rounded-xl">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div class="bg-white/10 p-3 rounded-lg">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-xs font-bold">📢 Mensagem da Graça</label>
+                    <span class="text-lg font-bold" id="messageValue">70%</span>
+                </div>
+                <input type="range" id="messageControl" min="0" max="100" value="70" class="w-full bg-blue-600">
+            </div>
+            
+            <div class="bg-white/10 p-3 rounded-lg">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-xs font-bold">🔧 do(Obras) Legalismo</label>
+                    <span class="text-lg font-bold" id="interventionValue">OFF</span>
+                </div>
+                <input type="range" id="workIntervention" min="0" max="100" value="0" class="w-full bg-red-600">
+            </div>
+        </div>
+
+        <div class="flex gap-2">
+            <button onclick="addPeople()" class="flex-1 bg-green-500 py-3 rounded-lg font-bold active:scale-95 transition">
+                ➕ Adicionar Pessoas
+            </button>
+            <button onclick="resetSimulation()" class="flex-1 bg-red-500 py-3 rounded-lg font-bold active:scale-95 transition">
+                🔄 RESET
+            </button>
+            <button onclick="togglePause()" id="pauseBtn" class="bg-blue-500 px-6 py-3 rounded-lg font-bold text-xl active:scale-95 transition">
+                ⏸️
+            </button>
+        </div>
+    </div>
+
+    <!-- Simulação Visual -->
+    <div class="mb-4 bg-slate-800 p-3 rounded-xl">
+        <h3 class="text-base sm:text-xl font-bold text-teal-400 mb-2">👥 Simulação em Tempo Real</h3>
+        <div class="bg-slate-900 rounded-lg p-2" style="height: 350px; max-height: 350px;">
+            <canvas id="simCanvas" width="500" height="330"></canvas>
+        </div>
+        <div class="mt-2 text-xs text-slate-400 text-center">
+            Barras: 🟡 G (Graça aceita) | 🔵 F (Fé) | 🟢 O (Obras) • ✝️ = Salvo
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="mb-4 grid grid-cols-3 sm:grid-cols-6 gap-2">
+        <div class="bg-gradient-to-br from-yellow-500 to-orange-600 p-3 rounded-lg text-center">
+            <div class="text-xl">🤲</div>
+            <div class="text-xl font-bold" id="statGrace">0%</div>
+            <div class="text-xs">Graça (G)</div>
+        </div>
+        <div class="bg-gradient-to-br from-blue-500 to-cyan-600 p-3 rounded-lg text-center">
+            <div class="text-xl">💙</div>
+            <div class="text-xl font-bold" id="statFaith">0%</div>
+            <div class="text-xs">Fé (F)</div>
+        </div>
+        <div class="bg-gradient-to-br from-green-500 to-emerald-600 p-3 rounded-lg text-center">
+            <div class="text-xl">🔨</div>
+            <div class="text-xl font-bold" id="statWorks">0%</div>
+            <div class="text-xs">Obras (O)</div>
+        </div>
+        <div class="bg-gradient-to-br from-purple-500 to-pink-600 p-3 rounded-lg text-center">
+            <div class="text-xl">✨</div>
+            <div class="text-xl font-bold" id="statSaved">0</div>
+            <div class="text-xs">Salvos</div>
+        </div>
+        <div class="bg-gradient-to-br from-red-500 to-rose-600 p-3 rounded-lg text-center border-2 border-white">
+            <div class="text-xl">📊</div>
+            <div class="text-xl font-bold" id="statRate">0%</div>
+            <div class="text-xs">Taxa S</div>
+        </div>
+        <div class="bg-gradient-to-br from-indigo-500 to-blue-600 p-3 rounded-lg text-center">
+            <div class="text-xl">⏱️</div>
+            <div class="text-xl font-bold" id="statTime">0s</div>
+            <div class="text-xs">Tempo</div>
+        </div>
+    </div>
+
+    <!-- Gráfico Temporal -->
+    <div class="mb-4 bg-slate-800 p-3 rounded-xl">
+        <h3 class="text-base sm:text-xl font-bold text-teal-400 mb-2">📈 Evolução Temporal</h3>
+        <div style="height: 220px; max-height: 220px; position: relative;">
+            <canvas id="timeChart"></canvas>
+        </div>
+    </div>
+
+    <!-- NARRAÇÃO DINÂMICA -->
+    <div class="mb-4 bg-gradient-to-br from-yellow-600 to-orange-700 p-4 rounded-xl border-2 border-yellow-400">
+        <h2 class="text-lg sm:text-2xl font-bold text-white mb-3 text-center flex items-center justify-center gap-2">
+            <span>💡</span>
+            <span>O Que Está Acontecendo</span>
+            <span class="pulse-slow">✨</span>
+        </h2>
+        <div id="narration" class="narration text-sm sm:text-base text-white bg-black/20 p-4 rounded-lg">
+            <p class="mb-2">🎬 <strong>Aguardando início...</strong></p>
+            <p class="text-sm">Adicione pessoas e ajuste os controles para ver a dinâmica causal em ação!</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-500 pb-4">
+        <p>Modelo: Judea Pearl • Teologia: Livre-arbítrio + Santificação Progressiva</p>
+    </footer>
+
+</div>
+
+<script>
+    let mode = 'observation';
+    let people = [];
+    let frameCount = 0;
+    let startTime = Date.now();
+    let isPaused = false;
+    const GRACE_CONST = 1.0;
+    let messageLevel = 0.7;
+    let interventionLevel = 0;
+    let timeChart;
+
+    const beta1 = 0.6, beta2 = 0.1, gamma1 = 0.5, gamma2 = 0.4;
+    const w1 = 0.6, w2 = 0.2, w3 = 0.2;
+
+    let timeData = { labels: [], grace: [], faith: [], works: [], salvation: [] };
+
+    class Person {
+        constructor(x, y) {
+            this.x = x; this.y = y; this.size = 12;
+            this.U_G = Math.random();
+            this.eps = () => (Math.random() - 0.5) * 0.05;
+            // Começam em valores baixos e evoluem
+            this.G = 0.1;
+            this.F = 0.05;
+            this.O = 0.05;
+            this.S = 0;
+            this.saved = false;
+            this.glowPhase = Math.random() * Math.PI * 2;
+        }
+
+        update(dt = 0.016) {
+            // G: Aceitação da graça (equilibra para valor alvo)
+            const targetG = this.U_G * GRACE_CONST * (0.3 + 0.7 * messageLevel);
+            this.G += (targetG - this.G) * 0.05;
+            this.G = Math.max(0, Math.min(1, this.G));
+            
+            // O: Obras (dependem de F e G OU são forçadas)
+            if (mode === 'intervention' && interventionLevel > 0) {
+                // Intervenção: obras fixadas (desconectadas da graça)
+                this.O = interventionLevel;
+            } else {
+                // Natural: obras vêm de F×G
+                const targetO = gamma1 * this.F * this.G + this.eps() * 0.1;
+                this.O += (targetO - this.O) * 0.03;
+                this.O = Math.max(0, Math.min(1, this.O));
+            }
+            
+            // F: Fé (vem principalmente de G², com feedback fraco de O)
+            const targetF = beta1 * (this.G ** 2) + beta2 * this.O * 0.5 + this.eps() * 0.1;
+            this.F += (targetF - this.F) * 0.04;
+            this.F = Math.max(0, Math.min(1, this.F));
+            
+            // S: Salvação (sigmóide da combinação)
+            const z = w1 * this.F + w2 * this.O + w3 * this.F * this.O;
+            this.S = 1 / (1 + Math.exp(-10 * (z - 0.45)));
+            this.S = Math.max(0, Math.min(1, this.S));
+            this.saved = this.S > 0.5;
+            
+            this.glowPhase += 0.03;
+        }
+
+        draw(ctx) {
+            if (this.G > 0.1) {
+                const glow = Math.sin(this.glowPhase) * 0.3 + 0.7;
+                ctx.fillStyle = `rgba(250, 204, 21, ${this.G * glow * 0.3})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size + 8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            const hue = this.S * 120;
+            ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = `rgba(255, 255, 255, ${this.S})`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            if (mode === 'intervention' && interventionLevel > 0) {
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size + 4, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            if (this.F > 0.25) {
+                ctx.font = `${8 + this.F * 5}px Arial`;
+                ctx.fillText('❤️', this.x - 6, this.y + 3);
+            }
+            if (this.O > 0.25) {
+                ctx.font = `${8 + this.O * 5}px Arial`;
+                ctx.fillText('🔨', this.x + 8, this.y);
+            }
+            if (this.saved) {
+                ctx.font = '10px Arial';
+                ctx.fillText('✝️', this.x - 5, this.y - 20);
+            }
+            
+            const barY = this.y + this.size + 4;
+            const barW = 16; const barH = 2;
+            
+            ['G', 'F', 'O'].forEach((prop, i) => {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(this.x - barW/2, barY + i*3, barW, barH);
+                const colors = ['#fbbf24', '#3b82f6', '#22c55e'];
+                ctx.fillStyle = colors[i];
+                ctx.fillRect(this.x - barW/2, barY + i*3, barW * this[prop], barH);
+            });
+        }
+    }
+
+    function setMode(newMode) {
+        mode = newMode;
+        document.querySelectorAll('.mode-btn').forEach(el => el.classList.remove('active'));
+        const modeMap = { observation: 'mode1', intervention: 'mode2', counterfactual: 'mode3' };
+        document.getElementById(modeMap[newMode]).classList.add('active');
+        updateNarration();
+    }
+
+    function addPeople() {
+        const canvas = document.getElementById('simCanvas');
+        for (let i = 0; i < 8; i++) {
+            const x = Math.random() * (canvas.width - 60) + 30;
+            const y = Math.random() * (canvas.height - 80) + 50;
+            people.push(new Person(x, y));
+        }
+    }
+
+    function resetSimulation() {
+        people = [];
+        timeData = { labels: [], grace: [], faith: [], works: [], salvation: [] };
+        frameCount = 0;
+        startTime = Date.now();
+        messageLevel = 0.7;
+        interventionLevel = 0;
+        document.getElementById('messageControl').value = 70;
+        document.getElementById('workIntervention').value = 0;
+        document.getElementById('messageValue').textContent = '70%';
+        document.getElementById('interventionValue').textContent = 'OFF';
+        if (timeChart) {
+            timeChart.data.labels = [];
+            timeChart.data.datasets.forEach(d => d.data = []);
+            timeChart.update();
+        }
+        updateNarration();
+    }
+
+    function togglePause() {
+        isPaused = !isPaused;
+        document.getElementById('pauseBtn').textContent = isPaused ? '▶️' : '⏸️';
+    }
+
+    function updateNarration() {
+        const total = people.length;
+        if (total === 0) {
+            document.getElementById('narration').innerHTML = `
+                <p class="mb-2">🎬 <strong>Simulação pronta para começar!</strong></p>
+                <p class="text-sm">Clique em "➕ Adicionar Pessoas" para iniciar a simulação e observar a dinâmica causal.</p>
+            `;
+            return;
+        }
+
+        const avgG = people.reduce((s, p) => s + p.G, 0) / total;
+        const avgF = people.reduce((s, p) => s + p.F, 0) / total;
+        const avgO = people.reduce((s, p) => s + p.O, 0) / total;
+        const saved = people.filter(p => p.saved).length;
+        const rate = (saved / total * 100).toFixed(0);
+        const time = Math.floor((Date.now() - startTime) / 1000);
+
+        let narration = '';
+
+        // MATEMÁTICA
+        narration += `<p class="mb-3"><strong>📐 MATEMÁTICA:</strong> `;
+        if (mode === 'observation') {
+            narration += `Após ${time}s, G=${(avgG*100).toFixed(0)}% → F=${(avgF*100).toFixed(0)}% (equação: F ≈ 0.6×G²). `;
+            if (avgG > 0.7) {
+                narration += `Alta aceitação da Graça! G² = ${(avgG**2*100).toFixed(0)}%, gerando Fé proporcional. `;
+            } else if (avgG < 0.3) {
+                narration += `Baixa aceitação da Graça (G²=${(avgG**2*100).toFixed(0)}%), resultando em Fé fraca. `;
+            }
+            narration += `F×G=${(avgF*avgG*100).toFixed(0)}% produz Obras O=${(avgO*100).toFixed(0)}%. `;
+            narration += `Salvação: S = σ(0.6×${(avgF*100).toFixed(0)}% + 0.2×${(avgO*100).toFixed(0)}% + 0.2×${(avgF*avgO*100).toFixed(0)}%) = ${rate}%.`;
+        } else if (mode === 'intervention') {
+            const intVal = (interventionLevel * 100).toFixed(0);
+            narration += `<strong>INTERVENÇÃO ativa: do(O=${intVal}%).</strong> `;
+            narration += `Cortamos G→O e F→O causalmente. Obras agora exógenas (fixas em ${intVal}%). `;
+            narration += `MAS: G=${(avgG*100).toFixed(0)}% (baixo!) → F=${(avgF*100).toFixed(0)}% (baixo!). `;
+            narration += `Na equação S=σ(0.6F + 0.2O + 0.2F×O): `;
+            narration += `termo da Fé = 0.6×${(avgF*100).toFixed(0)}% = ${(0.6*avgF*100).toFixed(0)}%, `;
+            narration += `termo de Obras = 0.2×${intVal}% = ${(0.2*interventionLevel*100).toFixed(0)}%, `;
+            narration += `sinergia F×O = 0.2×${(avgF*interventionLevel*100).toFixed(0)}% = ${(0.2*avgF*interventionLevel*100).toFixed(0)}%. `;
+            narration += `Soma ≈ ${((0.6*avgF + 0.2*interventionLevel + 0.2*avgF*interventionLevel)*100).toFixed(0)}% → S=${rate}%. `;
+            narration += `Obras sozinhas (sem Fé alta) NÃO produzem salvação!`;
+        } else {
+            narration += `Contrafactual: "Se G fosse 90% para todos?" Usamos U_G individual para simular.`;
+        }
+        narration += `</p>`;
+
+        // SOCIAL
+        narration += `<p class="mb-3"><strong>👥 DINÂMICA SOCIAL:</strong> `;
+        if (messageLevel > 0.7) {
+            narration += `Pregação da Graça FORTE (${(messageLevel*100).toFixed(0)}%). `;
+            narration += `Ambiente saudável: mensagem clara do evangelho. `;
+            narration += `Resultado: ${saved}/${total} salvos (${rate}%). `;
+        } else if (messageLevel < 0.3) {
+            narration += `Mensagem da Graça FRACA (${(messageLevel*100).toFixed(0)}%). `;
+            narration += `Confusão teológica: evangelho obscurecido. `;
+            narration += `Resultado: apenas ${saved}/${total} salvos (${rate}%). `;
+        } else {
+            narration += `Pregação moderada (${(messageLevel*100).toFixed(0)}%). `;
+            narration += `${saved}/${total} salvos (${rate}%). `;
+        }
+
+        if (interventionLevel > 0.6) {
+            narration += `<strong>LEGALISMO ALTO (${(interventionLevel*100).toFixed(0)}%):</strong> `;
+            narration += `Pressão social por obras externas sem transformação interna. `;
+            narration += `Vemos muito ativismo (O=${(avgO*100).toFixed(0)}%), mas pouca fé genuína (F=${(avgF*100).toFixed(0)}%). `;
+            narration += `Resultado social: hipocrisia, burnout, religiosidade vazia. `;
+            if (rate < 30) {
+                narration += `Taxa de salvação baixíssima (${rate}%) confirma: obras sem fé não salvam!`;
+            }
+        } else if (avgO > 0.6 && avgF > 0.6) {
+            narration += `Equilíbrio saudável: obras genuínas (O=${(avgO*100).toFixed(0)}%) fluem de fé real (F=${(avgF*100).toFixed(0)}%). `;
+            narration += `Comunidade transformada vivendo o evangelho autenticamente.`;
+        }
+        narration += `</p>`;
+
+        // TEOLOGIA
+        narration += `<p><strong>✝️ TEOLOGIA:</strong> `;
+        if (mode === 'observation') {
+            if (avgG > 0.6 && avgF > 0.6) {
+                narration += `<em>Sola Gratia</em> + <em>Sola Fide</em> em ação! `;
+                narration += `Graça (100% disponível por Cristo) → aceita livremente → gera Fé genuína → produz Obras naturais. `;
+                narration += `Processo de <strong>santificação progressiva</strong> visível em ${time}s de evolução. `;
+                narration += `Taxa ${rate}% mostra que Fé (peso 60%) > Obras (20%) na salvação.`;
+            } else if (avgG < 0.3) {
+                narration += `Exemplo de <strong>endurecimento</strong>: baixa receptividade à Graça (G=${(avgG*100).toFixed(0)}%). `;
+                narration += `Mesmo com Graça 100% disponível, livre-arbítrio permite rejeição. `;
+                narration += `Resultado: pouca fé, poucas obras, baixa salvação (${rate}%).`;
+            } else {
+                narration += `Santificação em processo. G=${(avgG*100).toFixed(0)}% → F=${(avgF*100).toFixed(0)}% → O=${(avgO*100).toFixed(0)}%. `;
+                narration += `Fé vem pela Graça (Rm 10:17), obras fluem da fé (Tg 2:17).`;
+            }
+        } else if (mode === 'intervention') {
+            narration += `<strong>Paradoxo do Legalismo revelado!</strong> `;
+            narration += `Forçar obras (do(O=${(interventionLevel*100).toFixed(0)}%)) sem Graça→Fé não salva. `;
+            narration += `Valida Ef 2:8-9: "Pela graça sois salvos... não vem das obras". `;
+            narration += `Tiago 2:17 ("fé sem obras é morta") NÃO contradiz: obras são <em>resultado</em> da fé, não caminho para salvação. `;
+            if (rate < 30) {
+                narration += `Taxa ${rate}% confirma matematicamente: apenas quando F E G são altos, salvação ocorre.`;
+            }
+        } else {
+            narration += `Contrafactual toca <strong>predestinação vs livre-arbítrio</strong>. `;
+            narration += `U_G (receptividade) é individual, mas resposta evolui com tempo e escolhas.`;
+        }
+        narration += `</p>`;
+
+        document.getElementById('narration').innerHTML = narration;
+    }
+
+    function updateStats() {
+        const total = people.length;
+        document.getElementById('statTime').textContent = Math.floor((Date.now() - startTime) / 1000) + 's';
+        
+        if (total === 0) {
+            ['statGrace', 'statFaith', 'statWorks'].forEach(id => 
+                document.getElementById(id).textContent = '0%'
+            );
+            document.getElementById('statSaved').textContent = '0';
+            document.getElementById('statRate').textContent = '0%';
+            return;
+        }
+        
+        const avgG = people.reduce((s, p) => s + p.G, 0) / total;
+        const avgF = people.reduce((s, p) => s + p.F, 0) / total;
+        const avgO = people.reduce((s, p) => s + p.O, 0) / total;
+        const saved = people.filter(p => p.saved).length;
+        
+        document.getElementById('statGrace').textContent = (avgG * 100).toFixed(0) + '%';
+        document.getElementById('statFaith').textContent = (avgF * 100).toFixed(0) + '%';
+        document.getElementById('statWorks').textContent = (avgO * 100).toFixed(0) + '%';
+        document.getElementById('statSaved').textContent = saved;
+        document.getElementById('statRate').textContent = ((saved / total) * 100).toFixed(0) + '%';
+        
+        if (frameCount % 30 === 0) {
+            const time = Math.floor((Date.now() - startTime) / 1000);
+            timeData.labels.push(time + 's');
+            timeData.grace.push((avgG * 100).toFixed(1));
+            timeData.faith.push((avgF * 100).toFixed(1));
+            timeData.works.push((avgO * 100).toFixed(1));
+            timeData.salvation.push(((saved / total) * 100).toFixed(1));
+            
+            if (timeData.labels.length > 40) {
+                timeData.labels.shift();
+                timeData.grace.shift();
+                timeData.faith.shift();
+                timeData.works.shift();
+                timeData.salvation.shift();
+            }
+            
+            if (timeChart) {
+                timeChart.data.labels = timeData.labels;
+                timeChart.data.datasets[0].data = timeData.grace;
+                timeChart.data.datasets[1].data = timeData.faith;
+                timeChart.data.datasets[2].data = timeData.works;
+                timeChart.data.datasets[3].data = timeData.salvation;
+                timeChart.update('none');
+            }
+
+            updateNarration();
+        }
+    }
+
+    function initTimeChart() {
+        const ctx = document.getElementById('timeChart').getContext('2d');
+        timeChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Graça (G)',
+                        data: [],
+                        borderColor: '#fbbf24',
+                        backgroundColor: 'rgba(251, 191, 36, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Fé (F)',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Obras (O)',
+                        data: [],
+                        borderColor: '#22c55e',
+                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Taxa Salvação',
+                        data: [],
+                        borderColor: '#a855f7',
+                        backgroundColor: 'rgba(168, 85, 247, 0.2)',
+                        borderWidth: 3,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        max: 100,
+                        ticks: { color: '#cbd5e1', font: { size: 10 } },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: { 
+                        ticks: { color: '#cbd5e1', font: { size: 9 } },
+                        grid: { display: false }
+                    }
+                },
+                plugins: { 
+                    legend: { 
+                        labels: { color: '#cbd5e1', font: { size: 10 } }
+                    }
+                }
+            }
+        });
+    }
+
+    function gameLoop() {
+        if (!isPaused && people.length > 0) {
+            frameCount++;
+            people.forEach(p => p.update());
+        }
+        
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const gradient = ctx.createRadialGradient(canvas.width/2, 0, 30, canvas.width/2, canvas.height, 300);
+        gradient.addColorStop(0, 'rgba(251, 191, 36, 0.15)');
+        gradient.addColorStop(1, '#0f172a');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        people.forEach(p => p.draw(ctx));
+        
+        if (people.length > 0) {
+            updateStats();
+        }
+        
+        requestAnimationFrame(gameLoop);
+    }
+
+    document.getElementById('messageControl').addEventListener('input', e => {
+        messageLevel = e.target.value / 100;
+        document.getElementById('messageValue').textContent = e.target.value + '%';
+    });
+
+    document.getElementById('workIntervention').addEventListener('input', e => {
+        interventionLevel = e.target.value / 100;
+        document.getElementById('interventionValue').textContent = interventionLevel === 0 ? 'OFF' : (e.target.value + '%');
+        if (interventionLevel > 0 && mode !== 'intervention') setMode('intervention');
+    });
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', e => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) e.preventDefault();
+        lastTouchEnd = now;
+    }, false);
+
+    initTimeChart();
+    addPeople();
+    addPeople();
+    gameLoop();
+    
+    if (window.MathJax) MathJax.typesetPromise();
+</script>
+```
+
+</body>
+</html>
